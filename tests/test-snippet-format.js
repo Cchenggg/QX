@@ -16,10 +16,14 @@ const { parseSnippet, hasHtmlOutsideComments } = require("../src/lib/parse");
 const apps = loadApps();
 
 // 需要校验的片段文件：dist 聚合 + dist 单 App + 根目录兼容别名
+//
+// 注意：零重写规则的 App（纯过滤器方案）不产出重写片段，
+// 所以这里只列出「确实应该有重写片段」的 App。
+const appsWithRewrites = apps.filter((a) => (a.rewrites || []).length > 0);
 const snippetFiles = [
   `dist/${FILES.allSnippet}`,
   `dist/${FILES.allFilterSnippet}`,
-  ...apps.map((a) => `dist/${FILES.appSnippet(a.id)}`),
+  ...appsWithRewrites.map((a) => `dist/${FILES.appSnippet(a.id)}`),
   ...apps.map((a) => `dist/${FILES.appFilterSnippet(a.id)}`),
   ...Object.keys(FILES.legacy).filter((f) => f.endsWith(".snippet")),
 ];

@@ -1,0 +1,50 @@
+; ===================================================================
+; 优酷视频 去广告 — 过滤器片段
+;
+; 【用法】QX → 设置 → 过滤器 → 引用 → 添加，填：
+;   https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/youku-filter.snippet
+;
+; 【注意】本文件是纯规则列表，不含 [section] 标题。
+; 不要引用 .conf 配置文件，否则 QX 会报 Invalid Line [rewrite_local]。
+; 不要用 github.com/.../blob/... 网页地址（那是给人看的 HTML 页面），
+; 否则 QX 会报 Invalid Line（读到网页首行的 DOCTYPE）。必须用 raw 地址。
+;
+; 此文件由 build.js 从 apps/*.js 生成，请勿手动修改。
+; 来源：apps/youku.js
+; ===================================================================
+
+; ── 优酷去广告：广告联盟域名拦截 ──
+
+; 优酷自有广告体系：SSP 下发 / ADX 竞价 / 点击曝光追踪 / 创意 CDN
+host, yk-ssp.ad.youku.com, reject
+host, adx-core.youku.com, reject
+host, adx-open-service.youku.com, reject
+host, cad.youku.com, reject
+host, youku-crm-product.youku.com, reject
+
+; 阿里系广告素材与追踪（阿里妈妈量仓 / 淘宝 DSP / 淘宝广告埋点）
+host, liangcang-material.alicdn.com, reject
+host, qh-material.taobao.com, reject
+host, h-adashx.ut.taobao.com, reject
+host, ef-dongfeng.tanx.com, reject
+host, df.tanx.com, reject
+
+; 第三方广告 SDK（优酷聚合了多家联盟，拦掉可防其换源兜底）
+host, api-access.pangolin-sdk-toutiao-b.com, reject
+host, log-api.pangolin-sdk-toutiao-b.com, reject
+host, sf6-fe-tos.pglstatp-toutiao.com, reject
+host, lf-cdn-tos.bytescm.com, reject
+host, sdk.e.qq.com, reject
+host, toblog.ctobsnssdk.com, reject
+host, g.fancyapi.com, reject
+host, ad-api.adn-plus.com.cn, reject
+host, caid-api.adn-plus.com.cn, reject
+host, sdk-log.partner.sm.cn, reject
+host, hc-ssp.sm.cn, reject
+host, sdk.1rtb.net, reject
+host, youku-sdk.voiceads.cn, reject
+
+; 明确放行（不拦截）：
+; vali-g1.cp31.ott.cibntv.net / httpdns.alicdn.com / 119.29.29.98 / api.mobile.youku.com / activity.youku.com / player-gw-csl.youku.com / player-lg.youku.com / xpis-xcdn.youku.com / xpis-cnc-xcdn.youku.com / xpgw-cnc-xcdn.youku.com / pis-cnc-pcdn.youku.com / push.m.youku.com / atoken.m.taobao.com / acs.m.taobao.com / dypnsapi-dualstack.aliyuncs.com / zconfig.alibabausercontent.com / cnlogs.umeng.com / utoken.umeng.com / msg.umengcloud.com
+; 原因：vali-g1.cp31.ott.cibntv.net 是正常剧集视频 CDN（与广告视频同域，无法用路径区分，靠拦下发接口阻断广告）；httpdns.alicdn.com 与 119.29.29.98 是 DNS 解析服务；其余为播放器、主 API、推送、登录与统计，均为功能必需。
+

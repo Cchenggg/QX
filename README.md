@@ -29,6 +29,7 @@
 
 | App | 适配版本 | 做法 | 重写 | 拦截域名 |
 |---|---|---|---|---|
+| 优酷视频 | 11.2.19 | 纯域名拦截（无广告开关） | 0 | 23 |
 | 百度网盘 | 13.35.2 | 域名拦截（无广告开关，切断广告链路） | 2 | 16 |
 | 两步路 / 户外助手 | 9.2.7 | 改写广告总开关 + 域名拦截 | 6 | 31 |
 
@@ -37,6 +38,9 @@
 用单 App 引用替代聚合引用（**二选一，别同时加**）：
 
 ```
+优酷      过滤：https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/youku-filter.snippet
+          ⚠️ 优酷没有重写规则，只需加这一条「过滤器」引用
+
 百度网盘  重写：https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/baidu-netdisk.snippet
           过滤：https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/baidu-netdisk-filter.snippet
 
@@ -113,6 +117,16 @@ helper.2bulu.com, utility.2bulu.com
 **百度网盘没有广告开关**，只能切断广告请求链路（域名拦截）。
 其中 `s0-ant.baidu.com` 的开屏素材与搜索图标共用路径前缀，无法区分——
 实测 973 条抓包中该图标出现 0 次，代价可接受；若将来真的加载，图标会显示为空。
+
+**优酷没有广告开关**，同样是纯域名拦截，但有一个必须知道的陷阱：
+
+> `vali-g1.cp31.ott.cibntv.net` 既分发**开屏广告视频**，也分发**正常剧集视频**，
+> 两者 URL 形态完全一样（`/youku/<ID>/<编码>.mp4`），**无法用路径区分**。
+> 所以这条绝不能拦（拦了全站视频播不了），广告视频只能靠「拦下发接口」阻断。
+
+另外优酷接入了多家第三方广告联盟（穿山甲、腾讯广点通、TanX、神马、VoiceAds、
+泛为、adn-plus、1rtb、巨量等，共 13 个 SDK 域名），已一并拦截。
+如果将来优酷再接入新联盟，可能出现残余广告，需要重新抓包补充。
 
 **规则拦不住的**：App 通过 URL Scheme / `LSApplicationWorkspace` 直接唤起第三方 App
 的行为不走网络。但只要广告素材域名被拦截，就没有可点击的广告，也就无从唤起。

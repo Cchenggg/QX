@@ -1,5 +1,5 @@
 ; ===================================================================
-; 多 App 去广告 — 重写聚合片段（2 个 App）
+; 多 App 去广告 — 重写聚合片段（3 个 App）
 ;
 ; 【用法】QX → 设置 → 重写 → 引用 → 添加，填：
 ;   https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/AdBlock-All.snippet
@@ -10,7 +10,7 @@
 ; 否则 QX 会报 Invalid Line（读到网页首行的 DOCTYPE）。必须用 raw 地址。
 ;
 ; 此文件由 build.js 从 apps/*.js 生成，请勿手动修改。
-; 来源：apps/baidu-netdisk.js, apps/tbulu.js
+; 来源：apps/baidu-netdisk.js, apps/tbulu.js, apps/youku.js
 ; ===================================================================
 
 ; ── MITM 主机名（随引用自动生效，无需手动加到 设置→MitM）──
@@ -37,4 +37,7 @@ hostname = helper.2bulu.com
 ^https?:\/\/helper\.2bulu\.com\/getPopInfo[/?] url script-response-body https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/apps-scripts/tbulu-ads.js
 ; 首页信息流中的 A<数字> 推广位
 ^https?:\/\/helper\.2bulu\.com\/v9\/home\/feed[/?] url script-response-body https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/apps-scripts/tbulu-ads.js
+
+; ── 优酷去广告 ──
+
 

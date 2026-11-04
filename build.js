@@ -66,14 +66,20 @@ function build(mode) {
 
   // ④ 单 App 片段（子集订阅 + 排查用；不受 enabled 影响）
   for (const app of all) {
-    files[`dist/${FILES.appSnippet(app.id)}`] = renderSnippet({
-      title: `${app.displayName} 去广告 — 重写片段`,
-      usage: { where: "重写", url: url(`dist/${FILES.appSnippet(app.id)}`) },
-      apps: [app],
-      hostname: app.hosts || [],
-      kind: "rewrite",
-      distUrl: url,
-    });
+    // 零重写规则的 App（纯过滤器方案）不产出重写片段 ——
+    // 否则会生成一个只有空壳、没有任何规则的文件，用户引用了也没有意义，
+    // 而且会让「片段至少含一条规则」的校验失败。
+    const hasRewrites = (app.rewrites || []).length > 0;
+    if (hasRewrites) {
+      files[`dist/${FILES.appSnippet(app.id)}`] = renderSnippet({
+        title: `${app.displayName} 去广告 — 重写片段`,
+        usage: { where: "重写", url: url(`dist/${FILES.appSnippet(app.id)}`) },
+        apps: [app],
+        hostname: app.hosts || [],
+        kind: "rewrite",
+        distUrl: url,
+      });
+    }
     files[`dist/${FILES.appFilterSnippet(app.id)}`] = renderSnippet({
       title: `${app.displayName} 去广告 — 过滤器片段`,
       usage: { where: "过滤器", url: url(`dist/${FILES.appFilterSnippet(app.id)}`) },
@@ -147,18 +153,25 @@ function renderScriptsDoc({ apps, distUrl }) {
     L.push(`**单 App 引用**（可选，替代聚合引用）：`);
     L.push("");
     L.push("```");
-    L.push(`重写：  ${distUrl(`dist/${FILES.appSnippet(a.id)}`)}`);
-    L.push(`过滤器：${distUrl(`dist/${FILES.appFilterSnippet(a.id)}`)}`);
+    if ((a.rewrites || []).length > 0) {
+      L.push(`重写：  ${distUrl(`dist/${FILES.appSnippet(a.id)}`)}`);
+      L.push(`过滤器：${distUrl(`dist/${FILES.appFilterSnippet(a.id)}`)}`);
+    } else {
+      L.push(`过滤器：${distUrl(`dist/${FILES.appFilterSnippet(a.id)}`)}`);
+      L.push("# 本 App 无重写规则，只需添加「过滤器」这一条");
+    }
     L.push("```");
     L.push("");
-    L.push("**处理的接口**：");
-    L.push("");
-    L.push("| 接口路径 | 动作 | 说明 |");
-    L.push("|---|---|---|");
-    for (const r of a.rewrites || []) {
-      L.push(`| \`${r.path}\` | ${r.action} | ${r.note || ""} |`);
+    if ((a.rewrites || []).length > 0) {
+      L.push("**处理的接口**：");
+      L.push("");
+      L.push("| 接口路径 | 动作 | 说明 |");
+      L.push("|---|---|---|");
+      for (const r of a.rewrites || []) {
+        L.push(`| \`${r.path || r.urlPattern}\` | ${r.action} | ${r.note || ""} |`);
+      }
+      L.push("");
     }
-    L.push("");
     L.push("**拦截的广告域名**：");
     L.push("");
     for (const g of a.filterGroups || []) {

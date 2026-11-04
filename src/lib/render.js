@@ -225,7 +225,13 @@ function renderConf({ apps, distUrl }) {
   L.push("# -------------------------------------------------------------------");
   L.push("[mitm]");
   L.push("");
-  L.push(`hostname = ${hostnames.join(", ")}`);
+  if (hostnames.length) {
+    L.push(`hostname = ${hostnames.join(", ")}`);
+  } else {
+    // 全都是 reject 规则时不需要 MITM。
+    // 注意不能输出空的 `hostname = ` —— 那是非法行。
+    L.push("# 本配置无需 MITM（全部规则为 reject，不解密任何流量）");
+  }
   L.push("");
   return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
 }

@@ -21,6 +21,7 @@
 |---|---|---|---|---|---|
 | 百度网盘 | ios | 13.35.2 | 0 | 16 | 0 |
 | 两步路 / 户外助手 | ios | 9.2.7 | 6 | 31 | 1 |
+| 优酷视频 | ios | 11.2.19 | 0 | 23 | 0 |
 
 ---
 
@@ -44,8 +45,8 @@
 
 | 接口路径 | 动作 | 说明 |
 |---|---|---|
-| `undefined` | reject | 开屏广告素材（严浩翔/贺峻霖 PNG + 素材包 plane_v5.zip）。实测该路径下 32 个 URL 100% 是开屏素材；注意同域的搜索图标也用 /febos/staticsns/amis/ 前缀，无法用路径区分（该图标在 973 条抓包中出现 0 次，代价可接受，见 tests） |
-| `undefined` | reject | 开屏素材的 CDN 代理路径 /e/（主机带 :19001 端口）。⚠️ 绝不能拦该域名的 /b/ 路径 —— 那是 App 渲染引擎 render_resourcd.zip(242MB)，拦了会破坏预览功能 |
+| `/febos/{ANYDIR}` | reject | 开屏广告素材（严浩翔/贺峻霖 PNG + 素材包 plane_v5.zip）。实测该路径下 32 个 URL 100% 是开屏素材；注意同域的搜索图标也用 /febos/staticsns/amis/ 前缀，无法用路径区分（该图标在 973 条抓包中出现 0 次，代价可接受，见 tests） |
+| `/e/{HOST}/{ANYDIR}` | reject | 开屏素材的 CDN 代理路径 /e/（主机带 :19001 端口）。⚠️ 绝不能拦该域名的 /b/ 路径 —— 那是 App 渲染引擎 render_resourcd.zip(242MB)，拦了会破坏预览功能 |
 
 **拦截的广告域名**：
 
@@ -109,6 +110,38 @@
 **MITM 主机名**：`helper.2bulu.com`
 
 **脚本**：`apps-scripts/tbulu-ads.js`　日志标签 `[2bulu-ads]`
+
+---
+
+### 优酷视频
+
+- **id**：`youku`　**包名**：`com.youku.YouKu`
+- **适配版本**：ios 11.2.19　**抓包日期**：2026-10-29
+- **定义文件**：[apps/youku.js](apps/youku.js)
+- **抓包证据**：[docs/youku/har-index.tsv](docs/youku/har-index.tsv)
+
+**单 App 引用**（可选，替代聚合引用）：
+
+```
+过滤器：https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/youku-filter.snippet
+# 本 App 无重写规则，只需添加「过滤器」这一条
+```
+
+**拦截的广告域名**：
+
+- 优酷自有广告体系：SSP 下发 / ADX 竞价 / 点击曝光追踪 / 创意 CDN
+  - `yk-ssp.ad.youku.com`、`adx-core.youku.com`、`adx-open-service.youku.com`、`cad.youku.com`、`youku-crm-product.youku.com`
+- 阿里系广告素材与追踪（阿里妈妈量仓 / 淘宝 DSP / 淘宝广告埋点）
+  - `liangcang-material.alicdn.com`、`qh-material.taobao.com`、`h-adashx.ut.taobao.com`、`ef-dongfeng.tanx.com`、`df.tanx.com`
+- 第三方广告 SDK（优酷聚合了多家联盟，拦掉可防其换源兜底）
+  - `api-access.pangolin-sdk-toutiao-b.com`、`log-api.pangolin-sdk-toutiao-b.com`、`sf6-fe-tos.pglstatp-toutiao.com`、`lf-cdn-tos.bytescm.com`、`sdk.e.qq.com`、`toblog.ctobsnssdk.com`、`g.fancyapi.com`、`ad-api.adn-plus.com.cn`、`caid-api.adn-plus.com.cn`、`sdk-log.partner.sm.cn`、`hc-ssp.sm.cn`、`sdk.1rtb.net`、`youku-sdk.voiceads.cn`
+
+**明确放行**（不拦截）：`vali-g1.cp31.ott.cibntv.net`、`httpdns.alicdn.com`、`119.29.29.98`、`api.mobile.youku.com`、`activity.youku.com`、`player-gw-csl.youku.com`、`player-lg.youku.com`、`xpis-xcdn.youku.com`、`xpis-cnc-xcdn.youku.com`、`xpgw-cnc-xcdn.youku.com`、`pis-cnc-pcdn.youku.com`、`push.m.youku.com`、`atoken.m.taobao.com`、`acs.m.taobao.com`、`dypnsapi-dualstack.aliyuncs.com`、`zconfig.alibabausercontent.com`、`cnlogs.umeng.com`、`utoken.umeng.com`、`msg.umengcloud.com`
+> 原因：vali-g1.cp31.ott.cibntv.net 是正常剧集视频 CDN（与广告视频同域，无法用路径区分，靠拦下发接口阻断广告）；httpdns.alicdn.com 与 119.29.29.98 是 DNS 解析服务；其余为播放器、主 API、推送、登录与统计，均为功能必需。
+
+**MITM 主机名**：
+
+**脚本**：　日志标签 `[youku-ads]`
 
 ---
 
