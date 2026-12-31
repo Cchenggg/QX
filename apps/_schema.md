@@ -43,7 +43,7 @@ rewrites 支持**两种模式**，二选一。
 > **零重写规则的 App 是允许的**（例：`apps/youku.js`，纯域名拦截方案）。
 > 此时 `rewrites: []`，`build.js` **不会**为它生成 `dist/<id>.snippet`，
 > 只生成 `<id>-filter.snippet` 和 `<id>.conf`——因为一个没有任何规则的
-> 重写片段对用户没有意义。README 里也只列「过滤器」引用。
+> 重写片段对用户没有意义。README 里也只列「分流」引用。
 
 ### 模式 A：`path`（常规接口改写，绝大多数情况用这个）
 

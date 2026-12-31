@@ -1,6 +1,6 @@
 # 规则与脚本明细
 
-> 此文件由 build.js 从 apps/*.js 生成，请勿手动修改。（内容来自 apps/*.js，改完 apps/ 跑 `node build.js` 会重新生成本页）
+> 此文件由 build.js 从 apps/*.js 与 rulesets/*.txt 生成，请勿手动修改。（改完 apps/ 或 rulesets/ 后跑 `node build.js` 会重新生成本页）
 
 ---
 
@@ -9,9 +9,9 @@
 | 用途 | 地址 |
 |---|---|
 | 重写（全部 App） | `https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/AdBlock-All.snippet` |
-| 过滤器（全部 App） | `https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/AdBlock-Filter.snippet` |
+| 分流（全部 App + 第三方规则集） | `https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/AdBlock-Filter.snippet` |
 
-只需这两个。单 App 地址见下方各 App 小节。
+只需这两个。单 App 地址见下方各 App 小节；第三方规则集可单独引用，见文末明细。
 
 ---
 
@@ -22,6 +22,12 @@
 | 百度网盘 | ios | 13.35.2 | 0 | 16 | 0 |
 | 两步路 / 户外助手 | ios | 9.2.7 | 6 | 31 | 1 |
 | 优酷视频 | ios | 11.2.19 | 0 | 23 | 0 |
+
+### 第三方规则集
+
+| 规则集 | 规则数 | 规则类型 | 指纹 | 来源 |
+|---|---|---|---|---|
+| Home DNS Adblock | 75 | host-suffix | `01f133d571f7cbb4` | [https://github.com/abclq/home-dns-adblock](https://github.com/abclq/home-dns-adblock) |
 
 ---
 
@@ -38,7 +44,7 @@
 
 ```
 重写：  https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/baidu-netdisk.snippet
-过滤器：https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/baidu-netdisk-filter.snippet
+分流：  https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/baidu-netdisk-filter.snippet
 ```
 
 **处理的接口**：
@@ -79,7 +85,7 @@
 
 ```
 重写：  https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/tbulu.snippet
-过滤器：https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/tbulu-filter.snippet
+分流：  https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/tbulu-filter.snippet
 ```
 
 **处理的接口**：
@@ -123,8 +129,8 @@
 **单 App 引用**（可选，替代聚合引用）：
 
 ```
-过滤器：https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/youku-filter.snippet
-# 本 App 无重写规则，只需添加「过滤器」这一条
+分流：  https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/youku-filter.snippet
+# 本 App 无重写规则，只需添加「分流」这一条
 ```
 
 **拦截的广告域名**：
@@ -145,13 +151,112 @@
 
 ---
 
+## 第三方规则集明细
+
+### Home DNS Adblock
+
+- **来源**：[https://github.com/abclq/home-dns-adblock](https://github.com/abclq/home-dns-adblock)
+- **原始快照**：[rulesets/home-dns-adblock.txt](rulesets/home-dns-adblock.txt)
+- **规则指纹**：`01f133d571f7cbb4`
+- **规则数**：75
+- **许可**：MIT（[rulesets/home-dns-adblock.LICENSE](rulesets/home-dns-adblock.LICENSE)）
+- **说明**：针对抖音、番茄小说、红果短剧、小红书、高德等国内 App 的广告、埋点与统计域名；使用 host-suffix 拦截整个域名后缀。
+
+**单独引用**（可选；聚合分流已自动包含，不要重复添加）：
+
+```
+https://ghfast.top/https://raw.githubusercontent.com/Cchenggg/QX/main/dist/home-dns-adblock-filter.snippet
+```
+
+**规则原文**：
+
+```
+host-suffix, activity-ag.awemeughun.com, reject
+host-suffix, ad.toutiao.com, reject
+host-suffix, ads-vp5.xhscdn.com, reject
+host-suffix, ads3-normal-hl.zijieapi.com, reject
+host-suffix, ads3-normal-lf.zijieapi.com, reject
+host-suffix, ads3-normal-lq.zijieapi.com, reject
+host-suffix, ads5-normal-hl.zijieapi.com, reject
+host-suffix, ads5-normal-lf.zijieapi.com, reject
+host-suffix, ads5-normal-lq.zijieapi.com, reject
+host-suffix, aeventlog.beacon.qq.com, reject
+host-suffix, apd-pcdnwxlogin.teg.tencent-cloud.net, reject
+host-suffix, api-access.pangolin-sdk-toutiao.com, reject
+host-suffix, api-access.pangolin-sdk-toutiao1.com, reject
+host-suffix, api.iegadp.qq.com, reject
+host-suffix, apm-native.xiaohongshu.com, reject
+host-suffix, cnlogs.umeng.com, reject
+host-suffix, comfylink.com, reject
+host-suffix, dig.bdurl.net, reject
+host-suffix, dns.alidns.com, reject
+host-suffix, doh.pub, reject
+host-suffix, errnewlog.umeng.com, reject
+host-suffix, jomoxc.com, reject
+host-suffix, l2-toutiao-quic-ipv6-ml.gslb.ksyuncdn.com, reject
+host-suffix, lng.xiaohongshu.com, reject
+host-suffix, log-api.pangolin-sdk-toutiao.com, reject
+host-suffix, log3-applog-lf.fqnovel.com, reject
+host-suffix, log5-applog-hl.fqnovel.com, reject
+host-suffix, log5-applog-lf.fqnovel.com, reject
+host-suffix, minigame3-normal-hl.zijieapi.com, reject
+host-suffix, minigame3-normal-lf.zijieapi.com, reject
+host-suffix, minigame3-normal-lq.zijieapi.com, reject
+host-suffix, minigame5-normal-hl.zijieapi.com, reject
+host-suffix, minigame5-normal-lf.zijieapi.com, reject
+host-suffix, minigame5-normal-lq.zijieapi.com, reject
+host-suffix, mon11-misc-hl.fqnovel.com, reject
+host-suffix, mon11-misc-lf.fqnovel.com, reject
+host-suffix, mon3-misc-lf.fqnovel.com, reject
+host-suffix, msync-im1-vip6-std.easemob.com, reject
+host-suffix, ndcpp.com, reject
+host-suffix, ossnt-errlog.umeng.com, reject
+host-suffix, p3-ad-sign.byteimg.com, reject
+host-suffix, p6-ad-sign.byteimg.com, reject
+host-suffix, p9-ad-sign.byteimg.com, reject
+host-suffix, pangle.io, reject
+host-suffix, pangolin-sdk-toutiao.com, reject
+host-suffix, pglstatp-toutiao.com, reject
+host-suffix, praisewindow.ugsdk.cn, reject
+host-suffix, qrstuvwxyzab.com, reject
+host-suffix, rtlog3-applog-hl.fqnovel.com, reject
+host-suffix, rtlog3-applog-lf.fqnovel.com, reject
+host-suffix, rtlog5-applog-hl.fqnovel.com, reject
+host-suffix, rtlog5-applog-lf.fqnovel.com, reject
+host-suffix, sf3-ttcdn-tos.pstatp.com, reject
+host-suffix, spider-tracker.xiaohongshu.com, reject
+host-suffix, tnc0-aliec2.zijieapi.com, reject
+host-suffix, tnc0-alisc1.zijieapi.com, reject
+host-suffix, tnc3-aliec2.zijieapi.com, reject
+host-suffix, tnc3-alisc1.zijieapi.com, reject
+host-suffix, tracker.xiaomixiaoai.com, reject
+host-suffix, ulogs.umeng.com, reject
+host-suffix, v11-reading-ad.qznovelvod.com, reject
+host-suffix, v13-reading-ad.qznovelvod.com, reject
+host-suffix, v26-reading-ad.qznovelvod.com, reject
+host-suffix, v5-bd-daily-reading-ad.qznovelvod.com, reject
+host-suffix, v5-reading-ad.qznovelvod.com, reject
+host-suffix, v5-se-sjy-daily-reading-ad.qznovelvod.com, reject
+host-suffix, v6-reading-ad.qznovelvod.com, reject
+host-suffix, v9-reading-ad.qznovelvod.com, reject
+host-suffix, v96-reading-ad.qznovelvod.com, reject
+host-suffix, webcast5-open-hl.douyin.com, reject
+host-suffix, webcast5-open-hl.douyin.com.c.dsa.cdnbuild.net, reject
+host-suffix, wmzfylgdsz.com, reject
+host-suffix, wuchuyun.com, reject
+host-suffix, xinqiucc.com, reject
+host-suffix, ydycdn.com, reject
+```
+
+---
+
 ## 修改规则
 
-**不要直接改 `dist/` 或本页** —— 它们都是构建产物。改 `apps/<id>.js` 后执行：
+**不要直接改 `dist/` 或本页** —— 它们都是构建产物。改 `apps/<id>.js` 或更新第三方 `rulesets/*.txt` 快照后执行：
 
 ```bash
 node build.js        # 重新生成 dist/ 与本页
-npm run verify       # 构建一致性 + 四层校验
+npm run verify       # 构建一致性 + 离线校验
 ```
 
 新增 App 见 [CONTRIBUTING.md](CONTRIBUTING.md)。

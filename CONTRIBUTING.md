@@ -1,6 +1,7 @@
 # 贡献指南
 
-本仓库是**多 App 去广告规则集合**。新增一个 App，就是加几个文件、跑通校验。
+本仓库是**多 App 去广告规则集合**。新增一个 App，就是加几个文件、跑通校验；
+第三方现成列表则按 `rulesets/` 的快照方式收录，不与自建抓包规则混为一谈。
 
 **使用者请看 [`README.md`](README.md)**；本文是维护者文档。
 
@@ -11,22 +12,23 @@
 ```
 apps/              每个 App 一个定义文件 ← 唯一事实来源
 apps-scripts/      QX 脚本 + 配套 fixtures
+rulesets/          第三方规则集原始快照 + 许可 + 来源说明
 src/               manifest 与渲染/解析工具
-tests/             四层校验
+tests/             离线校验
 docs/<app>/        抓包证据（har-index.tsv）
 dist/              构建产物（勿手改）
 build.js           构建
 ```
 
 ```bash
-node build.js              # 从 apps/ 生成 dist/ 与根目录兼容别名
-node build.js --check      # 校验 dist/ 与 apps/ 一致（CI 用）
-node tests/run-all.js      # 四层离线校验
+node build.js              # 从 apps/ 与 rulesets/ 生成 dist/ 与根目录兼容别名
+node build.js --check      # 校验 dist/ 与源文件一致（CI 用）
+node tests/run-all.js      # 离线校验
 node tests/run-all.js --online   # 追加线上链接校验
 npm run verify             # build:check + test，提交前必跑
 ```
 
-### 四层校验在防什么
+### 离线校验在防什么
 
 | 层 | 文件 | 防的问题 |
 |---|---|---|
@@ -34,6 +36,7 @@ npm run verify             # build:check + test，提交前必跑
 | 2 | `test-rules.js` | 正则不可编译、前缀误伤（`/getSplash` 命中 `/getSplashFrequencyStatistics`）、规则互相遮蔽、urlPrefix 规则误伤正常流量 |
 | 3 | `test-script-contract.js` | 规则改了脚本没改（静默失效）、脚本改了规则没改、改写结果不对 |
 | 4 | `test-evidence.js` | **域名拼写错误**（如 `guangtuikeji` 打成 `guangtuakeji`，拦不住任何东西且不报错） |
+| 5 | `test-rulesets.js` | 第三方规则快照的来源/指纹/条数/许可缺失、原文或顺序被改写、`host-suffix` 类型丢失 |
 
 规则的边界面（`[\/?]`）、可选端口、URL 前缀匹配都由构建强制生成，
 **不要在 App 定义里手写正则**。
@@ -126,10 +129,23 @@ npm run verify             # build:check + test，提交前必跑
 
 ```bash
 node build.js      # 生成 dist/ 与 SCRIPTS.md
-npm run verify     # 构建一致性 + 四层校验，必须全绿
+npm run verify     # 构建一致性 + 离线校验，必须全绿
 ```
 
 README 的「支持清单」表格也由构建产出，**不要手改**。
+
+### 6. 第三方规则集（仅原样收录，不算自建 App）
+
+非本仓库抓包、来自公开上游的规则放进 `rulesets/<id>.txt`，并保留：
+
+- 上游项目地址、规则指纹、声明条数与原始规则顺序；
+- 上游许可文件（例如 `rulesets/<id>.LICENSE`）；
+- 来源与已知风险说明（`rulesets/README.md`）。
+
+`build.js` 会自动生成 `dist/<id>-filter.snippet` 并并入聚合分流。
+第三方规则**不走** `test-evidence.js` 的 HAR 证据校验，不允许伪造抓包索引；
+其一致性由 `test-rulesets.js` 保证。更新/风险说明见
+[`rulesets/README.md`](rulesets/README.md)。
 
 ---
 
@@ -167,6 +183,7 @@ README 的「支持清单」表格也由构建产出，**不要手改**。
 ## 六、提交前自检清单
 
 - [ ] `npm run verify` 全绿
+- [ ] 第三方规则快照保留来源、指纹、条数与许可，且已写明风险（如有）
 - [ ] `apps/<id>.js` 的 `logTag` 与脚本 `TAG` 一致（无脚本的 App 可忽略）
 - [ ] `MATCH_PATHS` 与 `rewrites[].path` 一一对应（无脚本的 App 可忽略）
 - [ ] 每个被拦域名都能在 `har-index.tsv` 里搜到，或在 `evidenceExempt` 里写明原因
@@ -196,7 +213,7 @@ README 的「支持清单」表格也由构建产出，**不要手改**。
 
 | Job | 触发 | 内容 |
 |---|---|---|
-| `verify` | push / PR | `build.js --check` + 四层离线校验（阻塞合并） |
+| `verify` | push / PR | `build.js --check` + 离线校验（阻塞合并） |
 | `online` | push main | 线上链接可用性校验（`continue-on-error`，不阻塞） |
 
 `online` 单独拆出来是因为它依赖公网，网络抖动不应阻塞合并。

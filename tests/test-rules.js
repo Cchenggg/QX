@@ -16,9 +16,11 @@ const path = require("path");
 const t = require("./lib/harness");
 
 const { ROOT, FILES, loadApps } = require("../src/manifest");
+const { loadRuleSets } = require("../src/rulesets");
 const { parseSnippet, scriptNameOf } = require("../src/lib/parse");
 
 const apps = loadApps();
+const rulesets = loadRuleSets();
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 const rewriteParsed = parseSnippet(read(`dist/${FILES.allSnippet}`));
@@ -267,6 +269,7 @@ t.section("8. filter 规则语法与去重");
 for (const f of filterParsed.filters) {
   const ok = HOSTNAME_OK.test(f.host) && !f.host.includes("*");
   t.check(`filter ${f.host} 语法合法`, ok, f.raw);
+  t.check(`filter ${f.host} 类型受支持`, ["host", "host-suffix"].includes(f.type), `实际 ${f.type}`);
   t.check(`filter ${f.host} 动作为 reject`, f.action === "reject", `实际 ${f.action}`);
 }
 
@@ -288,7 +291,14 @@ t.section("10. 聚合件必须覆盖所有 enabled App 的规则");
     const byPrefix = (a.rewrites || []).filter((r) => r.urlPrefix != null).length;
     return n + byPath + byPrefix;
   }, 0);
-  const expectFilters = enabled.reduce((n, a) => n + (a.filterGroups || []).reduce((m, g) => m + g.hosts.length, 0), 0);
+  const appFilterCount = enabled.reduce(
+    (n, a) => n + (a.filterGroups || []).reduce((m, g) => m + g.hosts.length, 0),
+    0
+  );
+  const rulesetFilterCount = rulesets
+    .filter((r) => r.enabled !== false)
+    .reduce((n, r) => n + r.rules.length, 0);
+  const expectFilters = appFilterCount + rulesetFilterCount;
 
   t.check(
     `聚合重写规则数 = ${expectRewrites}`,
@@ -296,13 +306,13 @@ t.section("10. 聚合件必须覆盖所有 enabled App 的规则");
     `实际 ${rewriteParsed.rewrites.length}`
   );
   t.check(
-    `聚合 filter 规则数 = ${expectFilters}`,
+    `聚合分流规则数 = ${expectFilters}（App ${appFilterCount} + 第三方 ${rulesetFilterCount}）`,
     filterParsed.filters.length === expectFilters,
     `实际 ${filterParsed.filters.length}`
   );
 
   // 逐 App 核对域名不丢
-  const aggHosts = new Set(filterParsed.filters.map((f) => f.host));
+  const aggHosts = new Set(filterParsed.filters.filter((f) => f.type === "host").map((f) => f.host));
   for (const a of enabled) {
     for (const g of a.filterGroups || []) {
       for (const h of g.hosts) {

@@ -6,7 +6,8 @@
  */
 
 const REWRITE_RE = /^(\S+)\s+url\s+(\S+)(?:\s+(.+))?$/;
-const FILTER_RE = /^host\s*,\s*([^,]+?)\s*,\s*(\S+)\s*$/;
+// 分流规则：host 匹配域名本身；host-suffix 匹配该域名及其所有子域。
+const FILTER_RE = /^(host|host-suffix)\s*,\s*([^,]+?)\s*,\s*(\S+)\s*$/;
 const HOSTNAME_RE = /^hostname\s*=\s*(.+)$/;
 const SECTION_RE = /^\s*\[[\w_]+\]\s*$/;
 
@@ -71,7 +72,13 @@ function parseSnippet(text) {
 
     const fm = line.match(FILTER_RE);
     if (fm) {
-      out.filters.push({ line: lineNo, host: fm[1].trim(), action: fm[2], raw: line });
+      out.filters.push({
+        line: lineNo,
+        type: fm[1],
+        host: fm[2].trim(),
+        action: fm[3],
+        raw: line,
+      });
       return;
     }
 

@@ -16,6 +16,7 @@ const path = require("path");
 
 const { ROOT, FILES, loadApps, distUrl } = require("./src/manifest");
 const { renderSnippet, renderConf } = require("./src/lib/render");
+const { loadRuleSets } = require("./src/rulesets");
 
 const CHECK_ONLY = process.argv.includes("--check");
 
@@ -32,7 +33,10 @@ function mitmHosts(apps) {
 function build(mode) {
   const all = loadApps();
   const enabled = all.filter((a) => a.enabled !== false);
+  const allRuleSets = loadRuleSets();
+  const ruleSets = allRuleSets.filter((r) => r.enabled !== false);
   const url = (p) => distUrl(p, mode);
+  const rulesetSummary = ruleSets.length ? ` + ${ruleSets.length} 个第三方规则集` : "";
 
   const files = {};
 
@@ -49,24 +53,25 @@ function build(mode) {
     distUrl: url,
   });
 
-  // ② 聚合过滤器片段
+  // ② 聚合分流片段（自建 App + 第三方快照）
   files[`dist/${FILES.allFilterSnippet}`] = renderSnippet({
-    title: `多 App 去广告 — 过滤器聚合片段（${enabled.length} 个 App）`,
+    title: `多 App 去广告 — 分流聚合片段（${enabled.length} 个 App${rulesetSummary}）`,
     usage: {
-      where: "过滤器",
+      where: "分流",
       url: url(`dist/${FILES.allFilterSnippet}`),
     },
     apps: enabled,
+    rulesets: ruleSets,
     kind: "filter",
     distUrl: url,
   });
 
   // ③ 手动导入用完整配置
-  files[`dist/${FILES.allConf}`] = renderConf({ apps: enabled, distUrl: url });
+  files[`dist/${FILES.allConf}`] = renderConf({ apps: enabled, rulesets: ruleSets, distUrl: url });
 
   // ④ 单 App 片段（子集订阅 + 排查用；不受 enabled 影响）
   for (const app of all) {
-    // 零重写规则的 App（纯过滤器方案）不产出重写片段 ——
+    // 零重写规则的 App（纯分流方案）不产出重写片段 ——
     // 否则会生成一个只有空壳、没有任何规则的文件，用户引用了也没有意义，
     // 而且会让「片段至少含一条规则」的校验失败。
     const hasRewrites = (app.rewrites || []).length > 0;
@@ -81,13 +86,28 @@ function build(mode) {
       });
     }
     files[`dist/${FILES.appFilterSnippet(app.id)}`] = renderSnippet({
-      title: `${app.displayName} 去广告 — 过滤器片段`,
-      usage: { where: "过滤器", url: url(`dist/${FILES.appFilterSnippet(app.id)}`) },
+      title: `${app.displayName} 去广告 — 分流片段`,
+      usage: { where: "分流", url: url(`dist/${FILES.appFilterSnippet(app.id)}`) },
       apps: [app],
       kind: "filter",
       distUrl: url,
     });
     files[`dist/${FILES.appConf(app.id)}`] = renderConf({ apps: [app], distUrl: url });
+  }
+
+  // ④b 第三方规则集单独引用（与聚合订阅内容一致，便于单独排查/启用）
+  for (const ruleset of allRuleSets) {
+    files[`dist/${FILES.rulesetFilterSnippet(ruleset.id)}`] = renderSnippet({
+      title: `${ruleset.name} — 第三方分流规则片段（${ruleset.rules.length} 条）`,
+      usage: {
+        where: "分流",
+        url: url(`dist/${FILES.rulesetFilterSnippet(ruleset.id)}`),
+      },
+      apps: [],
+      kind: "filter",
+      distUrl: url,
+      rulesets: [ruleset],
+    });
   }
 
   // ⑤ 根目录兼容别名：老用户已配置的引用地址不变，内容升级为聚合版
@@ -97,20 +117,20 @@ function build(mode) {
 
   // ⑥ 文档表格：从 manifest 生成，避免文档与 apps/ 漂移
   //    （曾经把 31 条 filter 规则写成 27 条，就是手写文档导致的）
-  files["SCRIPTS.md"] = renderScriptsDoc({ apps: all, distUrl: url });
+  files["SCRIPTS.md"] = renderScriptsDoc({ apps: all, rulesets: allRuleSets, distUrl: url });
 
-  return { files, apps: all, enabled };
+  return { files, apps: all, enabled, rulesets: allRuleSets };
 }
 
 /** 生成 SCRIPTS.md（整篇由构建产出，不要手改） */
-function renderScriptsDoc({ apps, distUrl }) {
+function renderScriptsDoc({ apps, rulesets, distUrl }) {
   const L = [];
   const allSnippet = distUrl(`dist/${FILES.allSnippet}`);
   const allFilter = distUrl(`dist/${FILES.allFilterSnippet}`);
 
   L.push("# 规则与脚本明细");
   L.push("");
-  L.push(`> ${FILES.generatedBy}（内容来自 apps/*.js，改完 apps/ 跑 \`node build.js\` 会重新生成本页）`);
+  L.push(`> ${FILES.generatedBy}（改完 apps/ 或 rulesets/ 后跑 \`node build.js\` 会重新生成本页）`);
   L.push("");
   L.push("---");
   L.push("");
@@ -119,9 +139,9 @@ function renderScriptsDoc({ apps, distUrl }) {
   L.push("| 用途 | 地址 |");
   L.push("|---|---|");
   L.push(`| 重写（全部 App） | \`${allSnippet}\` |`);
-  L.push(`| 过滤器（全部 App） | \`${allFilter}\` |`);
+  L.push(`| 分流（全部 App + 第三方规则集） | \`${allFilter}\` |`);
   L.push("");
-  L.push("只需这两个。单 App 地址见下方各 App 小节。");
+  L.push("只需这两个。单 App 地址见下方各 App 小节；第三方规则集可单独引用，见文末明细。");
   L.push("");
   L.push("---");
   L.push("");
@@ -137,6 +157,17 @@ function renderScriptsDoc({ apps, distUrl }) {
     );
   }
   L.push("");
+  if (rulesets.length) {
+    L.push("### 第三方规则集");
+    L.push("");
+    L.push("| 规则集 | 规则数 | 规则类型 | 指纹 | 来源 |");
+    L.push("|---|---|---|---|---|");
+    for (const r of rulesets) {
+      const types = [...new Set(r.rules.map((x) => x.type))].join(" / ");
+      L.push(`| ${r.name} | ${r.rules.length} | ${types} | \`${r.fingerprint}\` | [${r.sourceUrl}](${r.sourceUrl}) |`);
+    }
+    L.push("");
+  }
   L.push("---");
   L.push("");
   L.push("## 各 App 明细");
@@ -155,10 +186,10 @@ function renderScriptsDoc({ apps, distUrl }) {
     L.push("```");
     if ((a.rewrites || []).length > 0) {
       L.push(`重写：  ${distUrl(`dist/${FILES.appSnippet(a.id)}`)}`);
-      L.push(`过滤器：${distUrl(`dist/${FILES.appFilterSnippet(a.id)}`)}`);
+      L.push(`分流：  ${distUrl(`dist/${FILES.appFilterSnippet(a.id)}`)}`);
     } else {
-      L.push(`过滤器：${distUrl(`dist/${FILES.appFilterSnippet(a.id)}`)}`);
-      L.push("# 本 App 无重写规则，只需添加「过滤器」这一条");
+      L.push(`分流：  ${distUrl(`dist/${FILES.appFilterSnippet(a.id)}`)}`);
+      L.push("# 本 App 无重写规则，只需添加「分流」这一条");
     }
     L.push("```");
     L.push("");
@@ -192,13 +223,43 @@ function renderScriptsDoc({ apps, distUrl }) {
     L.push("");
   }
 
+  if (rulesets.length) {
+    L.push("## 第三方规则集明细");
+    L.push("");
+    for (const r of rulesets) {
+      L.push(`### ${r.name}${r.enabled === false ? "（已停用）" : ""}`);
+      L.push("");
+      L.push(`- **来源**：[${r.sourceUrl}](${r.sourceUrl})`);
+      L.push(`- **原始快照**：[${r.path}](${r.path})`);
+      L.push(`- **规则指纹**：\`${r.fingerprint}\``);
+      L.push(`- **规则数**：${r.rules.length}`);
+      L.push(`- **许可**：${r.license}（[${r.licensePath}](${r.licensePath})）`);
+      L.push(`- **说明**：${r.description}`);
+      L.push("");
+      L.push("**单独引用**（可选；聚合分流已自动包含，不要重复添加）：");
+      L.push("");
+      L.push("```");
+      L.push(distUrl(`dist/${FILES.rulesetFilterSnippet(r.id)}`));
+      L.push("```");
+      L.push("");
+      L.push("**规则原文**：");
+      L.push("");
+      L.push("```");
+      for (const rule of r.rules) L.push(rule.raw);
+      L.push("```");
+      L.push("");
+    }
+    L.push("---");
+    L.push("");
+  }
+
   L.push("## 修改规则");
   L.push("");
-  L.push("**不要直接改 `dist/` 或本页** —— 它们都是构建产物。改 `apps/<id>.js` 后执行：");
+  L.push("**不要直接改 `dist/` 或本页** —— 它们都是构建产物。改 `apps/<id>.js` 或更新第三方 `rulesets/*.txt` 快照后执行：");
   L.push("");
   L.push("```bash");
   L.push("node build.js        # 重新生成 dist/ 与本页");
-  L.push("npm run verify       # 构建一致性 + 四层校验");
+  L.push("npm run verify       # 构建一致性 + 离线校验");
   L.push("```");
   L.push("");
   L.push("新增 App 见 [CONTRIBUTING.md](CONTRIBUTING.md)。");
@@ -209,7 +270,7 @@ function renderScriptsDoc({ apps, distUrl }) {
 
 function main() {
   const mode = process.argv.find((a) => a.startsWith("--prefix="))?.split("=")[1] || undefined;
-  const { files, apps, enabled } = build(mode);
+  const { files, apps, enabled, rulesets } = build(mode);
 
   const problems = [];
   const summary = [];
@@ -244,7 +305,7 @@ function main() {
     }
   }
 
-  console.log(`App: ${apps.length} 个（启用 ${enabled.length} 个）`);
+  console.log(`App: ${apps.length} 个（启用 ${enabled.length} 个）；第三方规则集: ${rulesets.length} 个`);
   console.log(summary.join("\n"));
 
   if (problems.length) {
@@ -256,7 +317,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`\n${CHECK_ONLY ? "✅ 构建校验通过，dist/ 与 apps/ 一致" : "✅ 构建完成"}`);
+  console.log(`\n${CHECK_ONLY ? "✅ 构建校验通过，dist/ 与源文件一致" : "✅ 构建完成"}`);
 }
 
 main();

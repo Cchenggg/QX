@@ -11,9 +11,11 @@ const path = require("path");
 const t = require("./lib/harness");
 
 const { ROOT, FILES, loadApps } = require("../src/manifest");
+const { loadRuleSets } = require("../src/rulesets");
 const { parseSnippet, hasHtmlOutsideComments } = require("../src/lib/parse");
 
 const apps = loadApps();
+const rulesets = loadRuleSets();
 
 // 需要校验的片段文件：dist 聚合 + dist 单 App + 根目录兼容别名
 //
@@ -25,6 +27,7 @@ const snippetFiles = [
   `dist/${FILES.allFilterSnippet}`,
   ...appsWithRewrites.map((a) => `dist/${FILES.appSnippet(a.id)}`),
   ...apps.map((a) => `dist/${FILES.appFilterSnippet(a.id)}`),
+  ...rulesets.map((r) => `dist/${FILES.rulesetFilterSnippet(r.id)}`),
   ...Object.keys(FILES.legacy).filter((f) => f.endsWith(".snippet")),
 ];
 

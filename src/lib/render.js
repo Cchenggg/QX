@@ -108,6 +108,11 @@ function filterGroups(app) {
   }));
 }
 
+/** 第三方规则集保留源规则原文（含 host-suffix 等类型），不重新拼写 */
+function rulesetLines(ruleset) {
+  return ruleset.rules.map((r) => r.raw);
+}
+
 function comment(text) {
   return String(text)
     .split("\n")
@@ -121,8 +126,17 @@ function comment(text) {
  * ⚠️ 绝不输出 [section] 标题。QX 的引用只接受纯规则列表 +
  *    可选的 hostname 行（依据官方 sample-import-rewrite.snippet）。
  */
-function renderSnippet({ title, usage, apps, hostname = [], kind = "rewrite", distUrl }) {
+function renderSnippet({
+  title,
+  usage,
+  apps,
+  hostname = [],
+  kind = "rewrite",
+  distUrl,
+  rulesets = [],
+}) {
   const L = [];
+  const sourcePaths = apps.map((a) => `apps/${a.id}.js`).concat(rulesets.map((r) => r.path));
 
   L.push("; " + "=".repeat(67));
   L.push(`; ${title}`);
@@ -136,7 +150,7 @@ function renderSnippet({ title, usage, apps, hostname = [], kind = "rewrite", di
   L.push("; 否则 QX 会报 Invalid Line（读到网页首行的 DOCTYPE）。必须用 raw 地址。");
   L.push(";");
   L.push(`; ${FILES.generatedBy}`);
-  L.push(`; 来源：${apps.map((a) => `apps/${a.id}.js`).join(", ")}`);
+  L.push(`; 来源：${sourcePaths.join(", ")}`);
   L.push("; " + "=".repeat(67));
   L.push("");
 
@@ -170,6 +184,17 @@ function renderSnippet({ title, usage, apps, hostname = [], kind = "rewrite", di
     }
   }
 
+  if (kind === "filter") {
+    for (const ruleset of rulesets) {
+      L.push(`; ── 第三方规则集：${ruleset.name}（${ruleset.rules.length} 条，保持上游原顺序）──`);
+      L.push(`; 来源：${ruleset.sourceUrl}`);
+      L.push(`; 规则指纹：${ruleset.fingerprint}　许可：${ruleset.license}`);
+      L.push("; 以下为上游快照，未由本仓库重新抓包验证；完整说明与风险提示见 README。");
+      for (const line of rulesetLines(ruleset)) L.push(line);
+      L.push("");
+    }
+  }
+
   return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
 }
 
@@ -179,7 +204,7 @@ function renderSnippet({ title, usage, apps, hostname = [], kind = "rewrite", di
  * 这个文件**故意**含 [section] 标题 —— 它是手动导入用的，
  * 不可用于 QX 引用。tests/test-snippet-format.js 会断言这一点。
  */
-function renderConf({ apps, distUrl }) {
+function renderConf({ apps, distUrl, rulesets = [] }) {
   const L = [];
   const hostnames = [];
   for (const app of apps) for (const h of app.hosts || []) if (!hostnames.includes(h)) hostnames.push(h);
@@ -218,6 +243,13 @@ function renderConf({ apps, distUrl }) {
       for (const line of g.lines) L.push(line);
       L.push("");
     }
+  }
+  for (const ruleset of rulesets) {
+    L.push(`# ── 第三方规则集：${ruleset.name}（${ruleset.rules.length} 条，保持上游原顺序）──`);
+    L.push(`# 来源：${ruleset.sourceUrl}`);
+    L.push(`# 规则指纹：${ruleset.fingerprint}　许可：${ruleset.license}`);
+    for (const line of rulesetLines(ruleset)) L.push(line);
+    L.push("");
   }
   L.push("");
   L.push("# -------------------------------------------------------------------");

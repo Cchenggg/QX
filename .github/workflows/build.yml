@@ -17,8 +17,8 @@ jobs:
         with:
           node-version: "20"
 
-      # dist/ 必须与 apps/*.js 一致。
-      # 改了 apps/ 却没重新构建 —— 这里就会失败。
+      # dist/ 必须与 apps/*.js + rulesets/*.txt 一致。
+      # 改了源文件却没重新构建 —— 这里就会失败。
       - name: 构建一致性校验
         run: node build.js --check
 

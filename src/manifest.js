@@ -61,8 +61,9 @@ const FILES = {
   appSnippet: (id) => `${id}.snippet`,
   appFilterSnippet: (id) => `${id}-filter.snippet`,
   appConf: (id) => `${id}.conf`,
+  rulesetFilterSnippet: (id) => `${id}-filter.snippet`,
 
-  generatedBy: "此文件由 build.js 从 apps/*.js 生成，请勿手动修改。",
+  generatedBy: "此文件由 build.js 从 apps/*.js 与 rulesets/*.txt 生成，请勿手动修改。",
 };
 
 /** 载入 apps/ 下所有定义，按 id 排序（保证构建确定性） */

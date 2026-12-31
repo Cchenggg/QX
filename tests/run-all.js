@@ -18,6 +18,7 @@ const ONLINE = process.argv.includes("--online");
 const suites = [
   "test-snippet-format.js",
   "test-rules.js",
+  "test-rulesets.js",
   "test-script-contract.js",
   "test-evidence.js",
 ];
