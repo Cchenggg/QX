@@ -16,7 +16,7 @@ const DOCS = ["README.md", "CONTRIBUTING.md", "SCRIPTS.md", "apps/_schema.md"];
 const PREFIX_OK =
   /^https:\/\/(ghfast\.top\/https:\/\/raw\.githubusercontent\.com|raw\.githubusercontent\.com)\/Cchenggg\/QX\/(main|blob\/main)\//;
 
-function get(url) {
+function get(url, redirectsLeft = 4) {
   return new Promise((resolve) => {
     const u = new URL(url);
     const req = https.request(
@@ -30,7 +30,26 @@ function get(url) {
       (res) => {
         let len = 0;
         res.on("data", (c) => (len += c.length));
-        res.on("end", () => resolve({ status: res.statusCode, len }));
+        res.on("end", () => {
+          const location = res.headers.location;
+          const isRedirect = [301, 302, 303, 307, 308].includes(res.statusCode) && location;
+          if (isRedirect && redirectsLeft > 0) {
+            let next;
+            try {
+              next = new URL(location, url).toString();
+            } catch (e) {
+              resolve({ status: 0, error: "invalid redirect location" });
+              return;
+            }
+            get(next, redirectsLeft - 1).then(resolve);
+            return;
+          }
+          resolve({
+            status: isRedirect ? 0 : res.statusCode,
+            len,
+            error: isRedirect ? "too many redirects" : undefined,
+          });
+        });
       }
     );
     req.on("error", (e) => resolve({ status: 0, error: e.code || e.message }));

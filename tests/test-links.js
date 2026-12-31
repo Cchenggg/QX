@@ -66,7 +66,13 @@ function requestOnce(url, lookup) {
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
         res.on("end", () =>
-          resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString("utf8"), ms: Date.now() - started })
+          resolve({
+            status: res.statusCode,
+            headers: res.headers,
+            location: res.headers.location || null,
+            body: Buffer.concat(chunks).toString("utf8"),
+            ms: Date.now() - started,
+          })
         );
       }
     );
@@ -80,11 +86,36 @@ function requestOnce(url, lookup) {
   });
 }
 
+/** 跟随最多 4 次 301/302/303/307/308 跳转（代理域名会迁移，跳转不等于失效） */
+async function followRedirects(url, lookup) {
+  const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+  const seen = new Set();
+  let current = url;
+  let res = null;
+
+  for (let i = 0; i <= 4; i++) {
+    if (seen.has(current)) {
+      return { status: 0, body: "", ms: 0, error: "redirect loop" };
+    }
+    seen.add(current);
+    res = await requestOnce(current, i === 0 ? lookup : undefined);
+    if (!redirectStatuses.has(res.status) || !res.location) return res;
+
+    try {
+      current = new URL(res.location, current).toString();
+    } catch (e) {
+      return { ...res, status: 0, error: "invalid redirect location" };
+    }
+  }
+
+  return { ...res, status: 0, error: "too many redirects" };
+}
+
 /** GET：先系统 DNS，必要时回退到固定 IP；带整体时限 */
 async function fetchText(url) {
   if (budgetLeft() <= 0) return { status: 0, body: "", ms: 0, error: "总时限已用完，跳过" };
 
-  const first = await requestOnce(url);
+  const first = await followRedirects(url);
   if (first.status === 200) return first;
 
   const host = new URL(url).hostname;
@@ -93,7 +124,7 @@ async function fetchText(url) {
 
   for (const ip of ips) {
     if (budgetLeft() <= 0) break;
-    const retry = await requestOnce(url, () => [ip]);
+    const retry = await followRedirects(url, () => [ip]);
     if (retry.status === 200) return retry;
   }
   return first;
